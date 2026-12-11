@@ -187,9 +187,11 @@ var ICO={
  mercado:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  resumo:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',
  docs:'<path d="M4 4h6l2 2h8v14H4z"/>',
- enviadas:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'
+ enviadas:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+ posts:'<rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M5 15l4-4 4 4 2-2 4 4M10 7.5h.01"/>',
+ avisos:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'
 };
-var NAV=[["inicio","Início"],["imoveis","Imóveis"],["pregao","Pregão"],["tabelas","Tabelas"],["comparar","Comparar"],["enviadas","Enviadas"],["docs","Documentos"],["mercado","Mercado"],["resumo","Resumo do dia"]];
+var NAV=[["inicio","Início"],["imoveis","Imóveis"],["pregao","Pregão"],["tabelas","Tabelas"],["comparar","Comparar"],["posts","Posts"],["avisos","Avisos"],["enviadas","Enviadas"],["docs","Documentos"],["mercado","Mercado"],["resumo","Resumo do dia"]];
 var cur="inicio",R={},A={};
 function rail(){
   var v=cur.indexOf("p-")===0?"tabelas":cur;
@@ -242,8 +244,8 @@ function rankBox(){
 }
 
 /* ---------- Imóveis ---------- */
-function filtrar(){
-  var f=UI.f,q=f.q.trim().toLowerCase(),v7=vendas7(),min=+String(f.min).replace(/\D/g,"")||0,max=+String(f.max).replace(/\D/g,"")||0,ent=f.ent?+f.ent:0;
+function filtrar(f){
+  f=f||UI.f;var q=f.q.trim().toLowerCase(),v7=vendas7(),min=+String(f.min).replace(/\D/g,"")||0,max=+String(f.max).replace(/\D/g,"")||0,ent=f.ent?+f.ent:0;
   var r=D.p.filter(function(p){var pr=preco(p,f.modo),txt=(p[F.n]+" "+p[F.inc]+" "+p[F.bai]+" "+(p[F.end]||"")+" "+(p[F.desc]||"")+" "+(p[F.ap]||"")).toLowerCase(),dc=String(p[F.dorm]||""),cats=String(p[F.cat]||"").split(",");
     return p[F.disp]>0&&(!q||txt.indexOf(q)>=0)&&(!min||(pr!=null&&pr>=min))&&(!max||(pr!=null&&pr<=max))&&(!f.dorm.length||f.dorm.some(function(d){return dc.indexOf(d)>=0}))&&(!f.zona.length||f.zona.indexOf(p[F.zona])>=0)&&(!f.fase.length||f.fase.indexOf(p[F.fase])>=0)&&(!f.inc.length||f.inc.indexOf(p[F.iid])>=0)&&(!f.cat.length||f.cat.some(function(c){return cats.some(function(x){return x===c||(c==="H"&&/^H/.test(x))})}))&&(!f.vaga||p[F.vaga]===f.vaga||(f.vaga==="algumas"&&p[F.vaga]==="todas"))&&(!ent||p[F.fase]==="pronto"||(p[F.ent]&&+p[F.ent].slice(0,4)<=ent))});
   var s=f.sort;r.sort(s==="preco"?function(a,b){return (preco(a,f.modo)||9e12)-(preco(b,f.modo)||9e12)}:s==="m2p"?function(a,b){return (a[F.m2p]||9e9)-(b[F.m2p]||9e9)}:s==="ent"?function(a,b){return (FORD[a[F.fase]]-FORD[b[F.fase]])||String(a[F.ent]||"0").localeCompare(String(b[F.ent]||"0"))}:s==="livres"?function(a,b){return b[F.disp]-a[F.disp]}:function(a,b){return (v7[b[F.id]]||0)-(v7[a[F.id]]||0)||b[F.disp]-a[F.disp]});
@@ -254,7 +256,7 @@ R.imoveis=function(){
   var mp=D.p.filter(function(p){return p[F.disp]>0&&p[F.pp]}).sort(function(a,b){return a[F.pp]-b[F.pp]})[0];
   var incs={};D.p.forEach(function(p){if(p[F.disp]>0)incs[p[F.iid]]=p[F.inc]});
   var grp=function(t,key,opts){return '<div><h3>'+t+'</h3><div class="chips">'+opts.map(function(o){var on=f[key].indexOf(o[0])>=0;return '<button class="chip'+(on?" on":"")+'" data-fk="'+key+'" data-fv="'+esc(o[0])+'">'+esc(o[1])+'</button>'}).join("")+'</div></div>'};
-  return '<div class="top"><div><h1>Imóveis</h1><div class="sm mt" style="margin-top:4px">'+D.p.length+' projetos · '+tot.toLocaleString("pt-BR")+' unidades livres nos espelhos</div></div><a class="btn" href="#comparar">Comparar</a></div>'+
+  return '<div class="top"><div><h1>Imóveis</h1><div class="sm mt" style="margin-top:4px">'+D.p.length+' projetos · '+tot.toLocaleString("pt-BR")+' unidades livres nos espelhos</div></div><div style="display:flex;gap:8px"><button class="btn" data-a="meavisa" title="Salvar este filtro para um cliente e receber aviso quando abrir unidade">Me avisa</button><a class="btn" href="#comparar">Comparar</a></div></div>'+
   '<form class="search" id="is" role="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="isq" placeholder="Projeto, bairro, rua ou metrô" value="'+esc(f.q)+'" autocomplete="off"></form>'+
   '<div class="lay"><aside class="side panel"><div><div style="display:flex;justify-content:space-between;align-items:center"><h3>Preço</h3><span class="sm mt">por unidade</span></div>'+
    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><input class="fld" id="fmin" inputmode="numeric" placeholder="De R$" value="'+esc(f.min)+'"><input class="fld" id="fmax" inputmode="numeric" placeholder="Até R$" value="'+esc(f.max)+'"></div><div class="chips" style="margin-top:8px">'+[250,300,400,500,750,1000].map(function(v){return '<button class="chip'+(+f.max===v*1000?" on":"")+'" data-fmax="'+v*1000+'">até '+(v>=1000?(v/1000).toLocaleString("pt-BR")+" mi":v+" mil")+'</button>'}).join("")+'</div></div>'+
@@ -454,6 +456,152 @@ function resumoTxt(){
 }
 R.resumo=function(){return '<div class="top"><div><h1>Resumo do dia</h1><div class="sm mt" style="margin-top:4px">Pronto para mandar no grupo do time ou para clientes investidores</div></div><button class="btn p" data-a="copres">Copiar resumo</button></div><div class="panel"><div class="pre">'+esc(resumoTxt())+'</div></div>'};
 
+/* ---------- Posts: a arte do projeto pronta para o Stories ou o feed ---------- */
+R.posts=function(){
+  var q=(UI.pq||"").toLowerCase(),v7=vendas7();
+  var l=D.p.filter(function(p){return !q||(p[F.n]+" "+p[F.inc]+" "+p[F.bai]).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return (v7[b[F.id]]||0)-(v7[a[F.id]]||0)||b[F.disp]-a[F.disp]});
+  return '<div class="top"><div><h1>Posts</h1><div class="sm mt" style="margin-top:4px;max-width:62ch">Escolha o projeto. O app monta a arte com a foto, o preço e o seu contato, pronta para o Stories ou o feed.</div></div></div>'+
+  '<form class="search" id="pos" role="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="posq" placeholder="Buscar projeto" value="'+esc(UI.pq||"")+'" autocomplete="off"></form>'+
+  '<div class="sm mt">'+l.length+' projetos, os que mais vendem primeiro</div><div class="g g2">'+l.map(function(p){var v=v7[p[F.id]]||0;return '<div class="panel clk" data-post="'+esc(p[F.id])+'" style="padding:10px 12px"><div class="li" style="border:0;padding:0"><div class="mini" style="'+covBg(p)+'">'+iniOuFoto(p)+'</div><div class="grow"><b>'+esc(p[F.n])+'</b><span class="sm mt" style="display:block">'+esc(p[F.inc])+', '+esc(p[F.bai]||"")+'</span><span class="sm mt">'+p[F.disp]+' livre'+(p[F.disp]===1?"":"s")+', '+v+' venda'+(v===1?"":"s")+' na semana</span></div><div style="text-align:right"><b class="num" style="color:var(--ac)">'+(p[F.disp]>0?brlc(p[F.pv]||p[F.pp]):"esgotado")+'</b></div></div></div>'}).join("")+'</div>';
+};
+A.posts=function(){$("#pos").onsubmit=function(e){e.preventDefault()};var q=$("#posq");q.oninput=function(){UI.pq=q.value;render2();var z=$("#posq");z.focus();z.setSelectionRange(z.value.length,z.value.length)}};
+
+var FMT={stories:[1080,1920],feed:[1080,1350]};
+function carregarImg(u){return new Promise(function(ok){if(!u)return ok(null);var i=new Image();i.crossOrigin="anonymous";i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=u})}
+function quebrar(ctx,txt,larg,max){var ps=String(txt).split(/\s+/),ls=[],l="";ps.forEach(function(w){var t=l?l+" "+w:w;if(ctx.measureText(t).width>larg&&l){ls.push(l);l=w}else l=t});if(l)ls.push(l);if(ls.length>max){ls=ls.slice(0,max);ls[max-1]=ls[max-1].replace(/\s*\S*$/,"…")}return ls}
+// desenha a arte: foto (ou o degradê do projeto), nome, bairro, preço, tipologias, entrega e o contato do corretor
+function desenharArte(cv,p,o,img){
+  var W=FMT[o.fmt][0],H=FMT[o.fmt][1],c=cv.getContext("2d"),st=o.fmt==="stories",h=hue(p[F.iid]||p[F.id]);
+  cv.width=W;cv.height=H;
+  var g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,"hsl("+h+",38%,34%)");g.addColorStop(1,"hsl("+((h+38)%360)+",46%,16%)");c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(img){var r=Math.max(W/img.width,H/img.height),iw=img.width*r,ih=img.height*r;c.drawImage(img,(W-iw)/2,(H-ih)/2,iw,ih)}
+  var sh=c.createLinearGradient(0,H*.25,0,H);sh.addColorStop(0,"rgba(0,0,0,0)");sh.addColorStop(.55,"rgba(0,0,0,.55)");sh.addColorStop(1,"rgba(0,0,0,.9)");c.fillStyle=sh;c.fillRect(0,0,W,H);
+  var tp=c.createLinearGradient(0,0,0,260);tp.addColorStop(0,"rgba(0,0,0,.55)");tp.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=tp;c.fillRect(0,0,W,260);
+  var M=80,y0=st?190:110;
+  c.fillStyle="#fff";c.textBaseline="alphabetic";
+  c.font="700 34px Outfit, sans-serif";c.fillText("JEAN",M,y0-60);c.font="500 22px Inter, sans-serif";c.globalAlpha=.85;c.fillText("INVESTIMENTOS IMOBILIÁRIOS",M+108,y0-62);c.globalAlpha=1;
+  var tag=o.etiqueta||(p[F.fase]==="pronto"?"PRONTO PARA MORAR":FASE[p[F.fase]]?FASE[p[F.fase]].toUpperCase():"");
+  if(tag){c.font="700 26px Inter, sans-serif";var tw=c.measureText(tag).width+44;c.fillStyle="#e0b062";c.beginPath();c.roundRect(M,y0,tw,54,27);c.fill();c.fillStyle="#17130a";c.fillText(tag,M+22,y0+37)}
+  var fy=H-(st?150:110),L=st?100:88,u=o.unid,preco0=u?u[4]:(p[F.pv]||p[F.pp]);
+  c.fillStyle="#fff";c.font="700 "+(st?96:84)+"px Outfit, sans-serif";var nl=quebrar(c,p[F.n],W-2*M,2);
+  // o bloco de texto termina 110 px acima do rodapé, cresça o nome para cima
+  var y=fy-110-((nl.length-1)*L+130+(preco0?142:0));
+  nl.forEach(function(l,i){c.fillText(l,M,y+i*L)});y+=(nl.length-1)*L+60;
+  c.font="500 36px Inter, sans-serif";c.globalAlpha=.9;c.fillText([p[F.bai],p[F.cid]&&p[F.cid]!=="São Paulo"?p[F.cid]:""].filter(Boolean).join(" · "),M,y);c.globalAlpha=1;y+=70;
+  if(preco0){c.font="500 32px Inter, sans-serif";c.fillStyle="#e0b062";c.fillText(u?"UNIDADE "+u[0]:"A PARTIR DE",M,y);y+=86;c.font="700 88px Outfit, sans-serif";c.fillStyle="#fff";c.fillText(brl(preco0),M,y);y+=56}
+  c.font="500 34px Inter, sans-serif";c.globalAlpha=.92;
+  var det=u?[u[1],u[2]?m2(u[2]):"",entTxt(p)]:[dorms(p).join(", "),p[F.m2a]?m2(p[F.m2a])+(p[F.m2b]&&p[F.m2b]!==p[F.m2a]?" a "+m2(p[F.m2b]):""):"",entTxt(p)];
+  c.fillText(det.filter(Boolean).join("  ·  "),M,y);c.globalAlpha=1;
+  // rodapé com o contato
+  c.fillStyle="rgba(255,255,255,.14)";c.fillRect(M,fy-58,W-2*M,2);
+  c.fillStyle="#fff";c.font="600 38px Inter, sans-serif";c.fillText(o.nome||"",M,fy);
+  if(o.wa){c.font="500 34px Inter, sans-serif";var tel=telBonito(o.wa),tw2=c.measureText("WhatsApp "+tel).width;c.fillStyle="#25d366";c.beginPath();c.arc(W-M-tw2-30,fy-12,12,0,7);c.fill();c.fillStyle="#fff";c.fillText("WhatsApp "+tel,W-M-tw2,fy)}
+}
+function telBonito(w){var d=String(w).replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");return d.length===11?"("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7):d.length===10?"("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6):w}
+function legendaPost(p,u){return p[F.n]+" · "+(p[F.bai]||"")+"\n"+(u?"Unidade "+u[0]+(u[1]?", "+u[1]:"")+(u[2]?", "+m2(u[2]):"")+" por "+brl(u[4]):"A partir de "+brl(p[F.pv]||p[F.pp]))+"\n"+(p[F.fase]==="pronto"?"Pronto para morar":"Entrega: "+entTxt(p))+"\n\nChama no direct ou no WhatsApp para receber a tabela completa.\n\n#imoveis #saopaulo #apartamento #"+String(p[F.bai]||"sp").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"")}
+function postDlg(id){
+  var p=P(id),us=p[34]||[],a=lerLS(ASS,{}),o={fmt:"stories",unid:null,nome:a.n||"Jean Cirilo",wa:a.w||"",foto:true};
+  $("#dbody").innerHTML='<div class="fh"><div><h2 style="font-size:20px">Post · '+esc(p[F.n])+'</h2><div class="sm mt">'+esc(p[F.inc])+', '+esc(p[F.bai]||"")+'</div></div><button type="button" class="btn s" id="px" aria-label="Fechar">✕</button></div>'+
+   '<div class="fb"><div class="seg" id="pfmt"><button data-fmt="stories" class="on">Stories 9:16</button><button data-fmt="feed">Feed 4:5</button></div>'+
+   '<div style="display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:start"><canvas id="pcv" style="width:100%;border-radius:12px;border:1px solid var(--ln);background:var(--sf2)"></canvas>'+
+   '<div style="display:flex;flex-direction:column;gap:10px"><div><label class="eyebrow" for="pun">Preço na arte</label><select class="fld" id="pun" style="width:100%;margin-top:6px"><option value="">A partir de '+esc(brl(p[F.pv]||p[F.pp]))+'</option>'+us.slice(0,60).map(function(u,i){return '<option value="'+i+'">Unidade '+esc(u[0])+' · '+esc(u[1]||"")+' · '+brlc(u[4])+'</option>'}).join("")+'</select></div>'+
+   '<div><label class="eyebrow" for="pet">Etiqueta (opcional)</label><input class="fld" id="pet" style="width:100%;margin-top:6px" maxlength="28" placeholder="Ex.: ÚLTIMAS UNIDADES"></div>'+
+   '<div><div class="eyebrow">Seu contato</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><input class="fld" id="pnm" placeholder="Seu nome" value="'+esc(o.nome)+'"><input class="fld" id="pwa" inputmode="tel" placeholder="WhatsApp com DDD" value="'+esc(o.wa)+'"></div></div>'+
+   '<label class="sm" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pft" checked> Usar a foto do projeto</label><p class="sm mt" id="pmsg" style="margin:0"></p></div></div></div>'+
+   '<div class="ff"><button type="button" class="btn" id="pleg">Copiar legenda</button><div style="display:flex;gap:8px"><button type="button" class="btn" id="pshr" hidden>Compartilhar</button><button type="button" class="btn p" id="pdl">Baixar a arte</button></div></div>';
+  var d=$("#dlg");d.showModal();var cv=$("#pcv"),img=null,tentou=false;
+  var desenhar=async function(){
+    o.nome=$("#pnm").value.trim();o.wa=$("#pwa").value;o.etiqueta=$("#pet").value.trim().toUpperCase();o.unid=$("#pun").value===""?null:us[+$("#pun").value];o.foto=$("#pft").checked;
+    if(o.foto&&!tentou){tentou=true;$("#pmsg").textContent="Carregando a foto…";img=await carregarImg(foto(p));$("#pmsg").textContent=img?"":foto(p)?"A foto deste projeto não pode ir para a arte (o portal bloqueia); saiu com o fundo do projeto.":"Este projeto está sem foto; saiu com o fundo do projeto."}
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    desenharArte(cv,p,o,o.foto?img:null);
+  };
+  $("#px").onclick=function(){d.close()};
+  d.querySelectorAll("[data-fmt]").forEach(function(b){b.onclick=function(){o.fmt=b.dataset.fmt;d.querySelectorAll("[data-fmt]").forEach(function(x){x.classList.toggle("on",x===b)});desenhar()}});
+  ["#pun","#pft"].forEach(function(s){$(s).onchange=desenhar});["#pnm","#pwa","#pet"].forEach(function(s){$(s).oninput=desenhar});
+  var nomeArq=function(){return (p[F.n]+" "+o.fmt).normalize("NFD").replace(/[^\w\s-]/g,"").trim().replace(/\s+/g,"-").toLowerCase()+".png"};
+  var blob=function(){return new Promise(function(ok,err){try{cv.toBlob(function(b){b?ok(b):err(new Error("sem imagem"))},"image/png")}catch(e){err(e)}})};
+  var guardarAss=function(){try{var as0=lerLS(ASS,{});as0.n=o.nome;as0.w=String(o.wa).replace(/\D/g,"");localStorage.setItem(ASS,JSON.stringify(as0))}catch(x){}};
+  $("#pdl").onclick=async function(){try{var b=await blob(),u=URL.createObjectURL(b),a2=document.createElement("a");a2.href=u;a2.download=nomeArq();document.body.appendChild(a2);a2.click();a2.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);guardarAss();toast("Arte baixada")}catch(e){toast("Não deu para gerar a imagem")}};
+  if(navigator.canShare){$("#pshr").hidden=false;$("#pshr").onclick=async function(){try{var f=new File([await blob()],nomeArq(),{type:"image/png"});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],text:legendaPost(p,o.unid)});guardarAss()}else toast("Este aparelho não compartilha imagens; use Baixar")}catch(e){}}}
+  $("#pleg").onclick=function(){copy(legendaPost(p,o.unid))};
+  desenhar();
+}
+
+/* ---------- Avisos: notificações, projetos acompanhados, resumo das 8h e buscas salvas ----------
+   No celular os avisos chegam pelo app gratuito ntfy: o robô manda cada venda, reserva e liberação
+   no canal do projeto e o resumo às 8h. Neste navegador, com o site aberto, as buscas salvas e os
+   projetos acompanhados também viram notificação (e vão para o seu canal do ntfy). */
+var AVK="esp-jean-avisos";
+function avCfg(){var c=lerLS(AVK,{});c.seg=c.seg||[];c.buscas=c.buscas||[];return c}
+function avGravar(c){try{localStorage.setItem(AVK,JSON.stringify(c))}catch(e){}}
+function ntfyLink(t){return "ntfy://ntfy.sh/"+t}
+function filtroTxt(f){var t=[];if(f.q)t.push('"'+f.q+'"');if(f.dorm.length)t.push(f.dorm.map(function(d){return DORM[d]||d}).join("/"));if(f.min)t.push("de "+brlc(+String(f.min).replace(/\D/g,"")));if(f.max)t.push("até "+brlc(+String(f.max).replace(/\D/g,"")));if(f.zona.length)t.push(f.zona.map(function(z){return ZONA[z]}).join("/"));if(f.fase.length)t.push(f.fase.map(function(x){return FASE[x]}).join("/"));if(f.ent)t.push("entrega até "+f.ent);if(f.inc.length)t.push(f.inc.length+" incorporadora"+(f.inc.length>1?"s":""));if(f.cat.length)t.push(f.cat.map(function(c){return CAT[c]||c}).join("/"));return t.join(", ")}
+function filtroVazio(f){return !filtroTxt(f)}
+R.avisos=function(){
+  var c=avCfg(),perm=("Notification" in window)?Notification.permission:"sem",lig=c.ligado&&perm==="granted",t=D.ntfy;
+  var segs=c.seg.map(P).filter(Boolean);
+  return '<div class="top"><div><h1>Avisos</h1><div class="sm mt" style="margin-top:4px">Notificações neste aparelho e as buscas salvas dos seus clientes.</div></div></div>'+
+  '<section class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>Avisos neste aparelho</h2>'+
+   (perm==="sem"?'<p class="sm mt" style="margin:0">Este navegador não mostra notificações. Use o app ntfy no celular (abaixo).</p>':
+   '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill '+(lig?"st-disponivel":"st-suspensa")+'">'+(lig?"Ligados neste aparelho":perm==="denied"?"Bloqueados no navegador":"Desligados")+'</span>'+(lig?'<button class="btn s" data-a="avteste">Mandar um teste</button><button class="btn s" data-a="avdesl">Desligar</button>':'<button class="btn s p" data-a="avlig">Ligar</button>')+'</div>'+(perm==="denied"?'<p class="sm mt" style="margin:0">Libere as notificações deste site no cadeado da barra de endereço.</p>':''))+
+   '<p class="sm" style="margin:0">Chega um aviso a cada venda, reserva ou liberação nos projetos que você acompanha, quando aparecer unidade de uma busca salva e quando o cliente abrir um link seu.</p>'+
+   '<p class="sm mt" style="margin:0">No celular, com o app fechado: instale o app gratuito <b>ntfy</b> e assine os canais desta tela (os botões “Assinar no celular”). Os avisos deste navegador também vão para o seu canal <code class="num">'+esc(canal())+'</code>, o mesmo das Enviadas.</p></section>'+
+  '<section class="panel" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Projetos que você acompanha</h2><button class="btn s" data-a="avesc">Escolher os projetos</button></div>'+
+   (segs.length?'<p class="sm" style="margin:0">'+segs.length+' projeto'+(segs.length>1?"s":"")+' marcado'+(segs.length>1?"s":"")+'. A cada venda, reserva ou unidade liberada nesses projetos, chega um aviso.</p><div class="list">'+segs.map(function(p){var tp=t&&t.p&&t.p[p[F.id]];return liP(p,(tp?'<a class="btn s" href="'+esc(ntfyLink(tp))+'">Assinar no celular</a><button class="btn s" data-a="copy" data-t="'+esc(tp)+'" title="Copiar o canal">Canal</button>':''))+''}).join("")+'</div>'+(!t?'<p class="sm mt" style="margin:0">Os canais do celular aparecem depois da próxima leitura do robô.</p>':'<p class="sm mt" style="margin:0">“Assinar no celular” abre o app ntfy já no canal do projeto. Se não abrir, toque em Canal, copie e assine no app pelo +.</p>')
+   :'<p class="sm mt" style="margin:0">Nenhum projeto marcado. Escolha os projetos que você trabalha para saber na hora de cada venda, reserva ou liberação.</p>')+'</section>'+
+  '<section class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>Resumo das 8h</h2><p class="sm" style="margin:0">Todo dia às 8h chega no celular o que aconteceu na véspera: vendas, reservas, unidades liberadas e quanto está livre nos espelhos.</p>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(t?'<a class="btn s p" href="'+esc(ntfyLink(t.resumo))+'">Receber no celular</a><button class="btn s" data-a="copy" data-t="'+esc(t.resumo)+'">Copiar o canal</button>':'<span class="sm mt">Disponível depois da próxima leitura do robô.</span>')+'<a class="btn s" href="#resumo">Ver o resumo do dia</a></div><p class="sm mt" style="margin:0">Para não receber, apague a assinatura no app ntfy.</p></section>'+
+  '<section class="panel" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Buscas salvas</h2><span class="sm mt num">'+c.buscas.length+' de 40</span></div>'+
+   '<p class="sm" style="margin:0">Quando uma unidade com o filtro do cliente ficar livre em qualquer projeto (reserva que caiu, distrato ou liberação), chega um aviso com o nome do cliente.</p>'+
+   '<div class="panel" style="background:var(--sf2);border:0;padding:12px;display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Filtro de agora no Imóveis</div>'+(filtroVazio(UI.f)?'<p class="sm mt" style="margin:0">Vazio. Escolha no Imóveis o que o cliente procura.</p><a class="btn s" href="#imoveis" style="align-self:flex-start">Escolher o filtro no Imóveis</a>':'<p class="sm" style="margin:0">'+esc(filtroTxt(UI.f))+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="fld" id="avcli" placeholder="Nome do cliente" style="flex:1;min-width:160px"><button class="btn s p" data-a="avsalvar">Salvar este filtro</button></div>')+'</div>'+
+   (c.buscas.length?'<div class="list">'+c.buscas.map(function(b,i){var n=filtrar(b.f).length;return '<div class="li"><div class="grow"><b>'+esc(b.c||"Sem nome")+'</b><span class="sm mt">'+esc(filtroTxt(b.f))+' · salva '+quando(b.em)+(b.ult?' · último aviso '+quando(b.ult):'')+'</span></div><span class="sm num mt">'+n+' projeto'+(n===1?"":"s")+' hoje</span><button class="btn s" data-a="avabrir" data-i="'+i+'">Abrir</button><button class="btn s" data-a="avapagar" data-i="'+i+'" aria-label="Apagar a busca">✕</button></div>'}).join("")+'</div>':'<p class="sm mt" style="margin:0">Nenhuma busca salva neste aparelho. No Imóveis, escolha o filtro do cliente e toque em Me avisa.</p>')+
+   '<p class="sm mt" style="margin:0">As buscas salvas e os projetos marcados ficam neste aparelho e são conferidos sempre que o site atualiza (a cada 10 minutos com ele aberto).</p></section>';
+};
+A.avisos=function(){};
+function escolherProjetosDlg(){
+  var c=avCfg(),l=D.p.slice().sort(function(a,b){return a[F.n].localeCompare(b[F.n])});
+  $("#dbody").innerHTML='<form id="avf"><div class="fh"><div><h2 style="font-size:20px">Projetos que você acompanha</h2><div class="sm mt">Marque os projetos para receber cada venda, reserva e liberação.</div></div><button type="button" class="btn s" id="avx">✕</button></div><div class="fb"><input class="fld" id="avq" placeholder="Buscar projeto"><div class="uns" style="max-height:52vh">'+
+   l.map(function(p){return '<label class="un" data-n="'+esc((p[F.n]+" "+p[F.inc]+" "+p[F.bai]).toLowerCase())+'"><input type="checkbox" value="'+esc(p[F.id])+'"'+(c.seg.indexOf(p[F.id])>=0?" checked":"")+'><span style="flex:1;min-width:0"><b>'+esc(p[F.n])+'</b><span class="sm mt" style="display:block">'+esc(p[F.inc])+', '+esc(p[F.bai]||"")+'</span></span><span class="sm num mt">'+p[F.disp]+' livres</span></label>'}).join("")+'</div></div><div class="ff"><span class="sm mt" id="avcont"></span><button class="btn p">Salvar</button></div></form>';
+  var d=$("#dlg");d.showModal();var cont=function(){$("#avcont").textContent=d.querySelectorAll(".uns input:checked").length+" marcados"};cont();
+  $("#avx").onclick=function(){d.close()};d.querySelectorAll(".uns input").forEach(function(x){x.onchange=cont});
+  $("#avq").oninput=function(e){var q=e.target.value.toLowerCase();d.querySelectorAll(".un").forEach(function(x){x.style.display=!q||x.dataset.n.indexOf(q)>=0?"":"none"})};
+  $("#avf").onsubmit=function(e){e.preventDefault();var cc=avCfg();cc.seg=Array.prototype.map.call(d.querySelectorAll(".uns input:checked"),function(x){return x.value});avGravar(cc);d.close();render2();toast("Projetos salvos")};
+}
+function meAvisaDlg(){
+  if(filtroVazio(UI.f)){toast("Escolha primeiro o filtro do cliente");return}
+  var c=avCfg();if(c.buscas.length>=40){toast("Já são 40 buscas salvas; apague uma em Avisos");return}
+  $("#dbody").innerHTML='<form id="maf"><div class="fh"><div><h2 style="font-size:20px">Me avisa</h2><div class="sm mt">'+esc(filtroTxt(UI.f))+'</div></div><button type="button" class="btn s" id="max">✕</button></div><div class="fb"><label class="eyebrow" for="macli">Nome do cliente</label><input class="fld" id="macli" required placeholder="Ex.: Mariana"><p class="sm mt" style="margin:0">Quando uma unidade com esse filtro ficar livre, chega um aviso com o nome do cliente.</p></div><div class="ff"><a class="sm" href="#avisos" style="color:var(--ac)">Ver as buscas salvas</a><button class="btn p">Salvar a busca</button></div></form>';
+  var d=$("#dlg");d.showModal();$("#macli").focus();$("#max").onclick=function(){d.close()};
+  $("#maf").onsubmit=function(e){e.preventDefault();salvarBusca($("#macli").value);d.close()};
+}
+function salvarBusca(cli){var c=avCfg();if(c.buscas.length>=40){toast("Limite de 40 buscas");return}c.buscas.unshift({c:String(cli||"").trim().slice(0,60),f:JSON.parse(JSON.stringify(UI.f)),em:Date.now()});avGravar(c);toast("Busca salva"+(c.ligado?"":" · ligue os avisos em Avisos"));if(cur==="avisos")render2()}
+// uma unidade (de um movimento) cabe no filtro da busca?
+function unidadeCabe(f,p,x){
+  if(filtrar(f).indexOf(p)<0)return false;
+  var pr=x[5],min=+String(f.min).replace(/\D/g,"")||0,max=+String(f.max).replace(/\D/g,"")||0;
+  if(pr!=null&&((min&&pr<min)||(max&&pr>max)))return false;
+  if(f.dorm.length&&x[7]){var t=String(x[7]),dc=/studio/i.test(t)?"S":/loja|sala/i.test(t)?"L":(t.match(/\d/)||[""])[0];if(dc&&f.dorm.indexOf(dc)<0&&!(f.dorm.indexOf("3")>=0&&+dc>=3))return false}
+  return true;
+}
+function notificar(titulo,texto,id){
+  var c=avCfg();if(!c.ligado)return;
+  try{if("Notification" in window&&Notification.permission==="granted"){var n=new Notification(titulo,{body:texto,tag:id||titulo,icon:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1d2a4a"/><text x="32" y="44" font-size="34" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">J</text></svg>')});n.onclick=function(){window.focus();if(id)location.hash="p-"+id}}}catch(e){}
+  try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:canal(),title:titulo,message:texto,tags:["house"]})}).catch(function(){})}catch(e){}
+}
+// confere os movimentos novos desde a última vez contra os projetos marcados e as buscas salvas
+function checarAvisos(){
+  var c=avCfg(),visto=c.visto||0,agora=Math.floor(Date.now()/1000);
+  if(!visto){c.visto=agora;avGravar(c);return}
+  var novos=D.m.filter(function(x){return x[4]>visto&&P(x[0])&&x[3]!=="novo"});
+  if(novos.length){
+    var por={};novos.forEach(function(x){if(c.seg.indexOf(x[0])>=0)(por[x[0]]=por[x[0]]||[]).push(x)});
+    Object.keys(por).forEach(function(id){var ms=por[id],p=P(id),k={};ms.forEach(function(x){k[x[3]]=(k[x[3]]||0)+1});var RT={vendida:["vendida","vendidas"],reservada:["reservada","reservadas"],disponivel:["liberada","liberadas"],processo_final:["em processo","em processo"]};notificar(p[F.n]+": "+Object.keys(k).map(function(s){return k[s]+" "+(RT[s]||[s,s])[k[s]>1?1:0]}).join(", "),"Unidades "+ms.slice(0,6).map(function(x){return x[1]}).join(", ")+" · "+p[F.disp]+" livres agora",id)});
+        c.buscas.forEach(function(b){var hit=novos.filter(function(x){return x[3]==="disponivel"&&unidadeCabe(b.f,P(x[0]),x)});if(!hit.length)return;b.ult=Date.now();var x=hit[0],p=P(x[0]);notificar("Para "+(b.c||"o seu cliente")+": "+p[F.n]+" "+x[1]+" ficou livre",[x[7],x[6]?m2(x[6]):"",x[5]?brl(x[5]):"",p[F.bai]].filter(Boolean).join(" · ")+(hit.length>1?" (e mais "+(hit.length-1)+")":""),p[F.id])});
+  }
+  c.visto=Math.max(visto,D.m.length?D.m[0][4]:visto);avGravar(c);
+}
+
 /* ---------- acesso por serial + dados cifrados ---------- */
 // O robô publica dados/espelho.enc.json cifrado. Cada serial válido destranca a chave da rodada.
 var SK="esp-jean-serial",ENC=new TextEncoder();
@@ -491,7 +639,7 @@ async function entrarCom(serial,lembrar){
   try{(lembrar?localStorage:sessionStorage).setItem(SK,norm(serial))}catch(e){}
   MSG="";ST8="ok";usar(j);return true;
 }
-function usar(j){D.p=j.p.filter(function(p){return Array.isArray(p)&&p[0]});D.m=(j.m||[]).slice().sort(function(a,b){return b[4]-a[4]});D.em=j.em;D.byId={};D.p.forEach(function(p){D.byId[p[0]]=p});D.ok=D.p.length>0;if(!D.ok)ST8="vazio";go()}
+function usar(j){D.p=j.p.filter(function(p){return Array.isArray(p)&&p[0]});D.m=(j.m||[]).slice().sort(function(a,b){return b[4]-a[4]});D.em=j.em;D.ntfy=j.ntfy||null;D.byId={};D.p.forEach(function(p){D.byId[p[0]]=p});D.ok=D.p.length>0;if(!D.ok)ST8="vazio";go();if(D.ok)try{checarAvisos()}catch(e){}}
 async function carregar(){
   var s=serialSalvo();
   if(!s){ST8="login";render();return}
@@ -500,8 +648,9 @@ async function carregar(){
 }
 
 document.addEventListener("click",function(e){
-  var b=e.target.closest("[data-p],[data-a],[data-fk],[data-fmax],[data-rank],[data-pf],[data-mot],[data-mper],[data-ef]");if(!b)return;var d=b.dataset;
+  var b=e.target.closest("[data-p],[data-post],[data-a],[data-fk],[data-fmax],[data-rank],[data-pf],[data-mot],[data-mper],[data-ef]");if(!b)return;var d=b.dataset;
   if(d.p){location.hash="p-"+d.p;return}
+  if(d.post){postDlg(d.post);return}
   if(d.fk){var arr=UI.f[d.fk],i=arr.indexOf(d.fv);if(i>=0)arr.splice(i,1);else arr.push(d.fv);UI.lim=60;render2();return}
   if(d.fmax){UI.f.max=+UI.f.max===+d.fmax?"":d.fmax;render2();return}
   if(d.rank){UI.rank=d.rank;render2();return}
@@ -520,6 +669,15 @@ document.addEventListener("click",function(e){
   else if(a==="cmpthis"){UI.cmp.id=d.id;location.hash="comparar"}
   else if(a==="copres"){copy(resumoTxt())}
   else if(a==="sair"){sair()}
+  else if(a==="meavisa"){meAvisaDlg()}
+  else if(a==="avsalvar"){var cli=$("#avcli");salvarBusca(cli?cli.value:"")}
+  else if(a==="avapagar"){var c0=avCfg();c0.buscas.splice(+d.i,1);avGravar(c0);render2()}
+  else if(a==="avabrir"){var b0=avCfg().buscas[+d.i];if(b0){UI.f=JSON.parse(JSON.stringify(b0.f));location.hash="imoveis"}}
+  else if(a==="avesc"){escolherProjetosDlg()}
+  else if(a==="avlig"){if(!("Notification" in window))return;Notification.requestPermission().then(function(r){var c1=avCfg();c1.ligado=r==="granted";avGravar(c1);render2();if(r==="granted")notificar("Avisos ligados","Você vai receber as vendas, reservas e liberações dos projetos que acompanha.")})}
+  else if(a==="avdesl"){var c2=avCfg();c2.ligado=false;avGravar(c2);render2()}
+  else if(a==="avteste"){notificar("Teste dos Espelhos JEAN","Se você está vendo isto, os avisos estão funcionando.");toast("Teste mandado")}
+  else if(a==="copy"){copy(d.t)}
   else if(a==="tema"){var r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=dk?"light":"dark";try{localStorage.setItem("esp-jean-tema",r.dataset.theme)}catch(x){}}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Enter"){var c=e.target.closest&&e.target.closest(".card[data-p]");if(c)location.hash="p-"+c.dataset.p}});

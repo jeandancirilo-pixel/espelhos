@@ -5,6 +5,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { cifrar, lerSeriais } from "./cripto.mjs";
+import { canais, mensagensDaRodada, resumoDeOntem, ehHoraDoResumo, publicar } from "./avisos.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const DADOS = path.join(RAIZ, "docs", "dados");      // só vai o arquivo cifrado
@@ -220,7 +221,7 @@ async function main() {
   const movs = ler("movimentos.json", []);           // [projeto, n, de, para, em(seg), preco, area, tipologia, agora]
   const anterior = ler("espelho.json", { p: [] });
   const agora = Math.floor(Date.now() / 1000);
-  const novo = {}, projetos = [], fontes = {}, erros = [];
+  const novo = {}, projetos = [], fontes = {}, erros = [], novos = [];
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ locale: "pt-BR", timezoneId: "America/Sao_Paulo", viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
@@ -254,7 +255,7 @@ async function main() {
             const s = stCod(u.status), pr = u.price ? Math.round(u.price) : null;
             mapa[u.reference] = [s, pr, u.private_area || null, tipoTxt(u)];
             const v = velho && velho[u.reference];
-            if (velho && (!v || v[0] !== s)) movs.unshift([pid, numDe(u.reference), v ? v[0] : "novo", s, agora, pr || (v && v[1]) || null, u.private_area || null, tipoTxt(u), s]);
+            if (velho && (!v || v[0] !== s)) { const mv = [pid, numDe(u.reference), v ? v[0] : "novo", s, agora, pr || (v && v[1]) || null, u.private_area || null, tipoTxt(u), s]; movs.unshift(mv); novos.push(mv); }
           }
           novo[pid] = mapa;
         } catch (e) {
@@ -275,9 +276,20 @@ async function main() {
   const m = movs.filter(x => x[4] >= limite).slice(0, 6000);
   gravar("unidades.json", novo);
   gravar("movimentos.json", m);
-  const espelho = { v: 1, em: Date.now(), fontes, erros, p: projetos, m };
-  gravar("espelho.json", espelho);
   const seriais = lerSeriais(process.env.SERIAIS);
+  // avisos no celular (ntfy): um canal por projeto e o resumo das 8h
+  const segredo = process.env.NTFY_SEGREDO || seriais.slice().sort().join("|");
+  const ntfy = segredo ? canais(segredo, projetos.map(p => p[0])) : null;
+  if (ntfy) {
+    const msgs = mensagensDaRodada(novos, projetos, ntfy);
+    const jaResumiu = ler("resumo.json", {}).dia;
+    const dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    if (ehHoraDoResumo() && jaResumiu !== dia) { msgs.push(resumoDeOntem(m, projetos, ntfy.resumo)); gravar("resumo.json", { dia }); }
+    const ok = await publicar(msgs);
+    console.log(`Avisos: ${ok} de ${msgs.length} mandados ao ntfy.`);
+  }
+  const espelho = { v: 1, em: Date.now(), fontes, erros, p: projetos, m, ntfy };
+  gravar("espelho.json", espelho);
   if (!seriais.length) console.log("Aviso: o secret SERIAIS está vazio, ninguém vai conseguir abrir o site.");
   fs.writeFileSync(path.join(DADOS, "espelho.enc.json"), JSON.stringify(await cifrar(espelho, seriais)));
   for (const f of ["espelho.json", "unidades.json", "movimentos.json"]) fs.rmSync(path.join(DADOS, f), { force: true });
