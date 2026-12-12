@@ -2,7 +2,7 @@ name: Robô dos espelhos
 
 on:
   schedule:
-    - cron: "17 * * * *"   # de hora em hora (horário UTC)
+    - cron: "7,27,47 * * * *"   # a cada 20 minutos; a das :07 é a leitura completa, com os materiais
   workflow_dispatch: {}
 
 permissions:

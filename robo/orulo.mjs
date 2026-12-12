@@ -19,6 +19,8 @@ fs.mkdirSync(DEBUG, { recursive: true });
 const USUARIO = process.env.ORULO_USUARIO, SENHA = process.env.ORULO_SENHA;
 if (!USUARIO || !SENHA) { console.error("Faltam os secrets ORULO_USUARIO e ORULO_SENHA."); process.exit(1); }
 
+// leitura completa (com os materiais) na primeira rodada de cada hora; nas outras, só unidades e preços
+const COMPLETA = process.env.LEITURA_COMPLETA === "1" || new Date().getUTCMinutes() < 20;
 const PORTAIS = JSON.parse(fs.readFileSync(path.join(RAIZ, "robo", "portais.json"), "utf8"));
 // lê o estado do cache; na primeira vez aproveita os arquivos antigos que ficavam abertos em docs/dados
 const ler = (f, d) => { for (const dir of [ESTADO, DADOS]) { try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { } } return d; };
@@ -239,13 +241,16 @@ async function main() {
           const det = await detalhes(page, sub, b.id);
           // materiais têm no máximo 90 s por projeto; se passar, segue sem eles (usa os da rodada anterior)
           const velhoMat = (anterior.p.find(x => x[0] === `orulo-${sub}-${b.id}`) || [])[35] || null;
-          const pm = await ctx.newPage(); pm.setDefaultTimeout(20000); pm.setDefaultNavigationTimeout(45000);
+          // os materiais quase não mudam: só na leitura completa (uma por hora) ou se ainda não tem
           let mat = null;
-          try {
-            await pm.goto(`https://${sub}.portal.orulo.com.br/empreendimentos/${b.id}`, { waitUntil: "networkidle" });
-            mat = await Promise.race([materiais(pm, sub, b.id), new Promise(r => setTimeout(() => r(null), 90000))]);
-          } catch { }
-          await pm.close().catch(() => { });
+          if (COMPLETA || !velhoMat) {
+            const pm = await ctx.newPage(); pm.setDefaultTimeout(20000); pm.setDefaultNavigationTimeout(45000);
+            try {
+              await pm.goto(`https://${sub}.portal.orulo.com.br/empreendimentos/${b.id}`, { waitUntil: "networkidle" });
+              mat = await Promise.race([materiais(pm, sub, b.id), new Promise(r => setTimeout(() => r(null), 90000))]);
+            } catch { }
+            await pm.close().catch(() => { });
+          }
           mat = mat || velhoMat;
           const us = await unidades(page, sub, b.id);
           const p = montar(sub, construtora, b, det, us);

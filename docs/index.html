@@ -141,7 +141,7 @@ dialog::backdrop{background:#000a}
 <dialog id="dlg"><div id="dbody"></div></dialog>
 <script>
 "use strict";
-/* Os dados vêm de dados/espelho.enc.json, gravado pelo robô (robo/orulo.mjs) de hora em hora.
+/* Os dados vêm de dados/espelho.enc.json, gravado pelo robô (robo/orulo.mjs) a cada 20 minutos.
    O arquivo é cifrado: só abre com um serial válido (secret SERIAIS do repositório). */
 var F={id:0,n:1,iid:2,inc:3,bai:4,zona:5,fase:6,ent:7,disp:8,res:9,proc:10,vend:11,tot:12,pp:13,pv:14,dorm:15,m2a:16,m2b:17,capa:18,desc:19,tab:20,tabEm:21,stt:22,lat:23,lng:24,ap:25,upd:26,end:27,cid:28,vaga:29,m2p:30,cat:31};
 var FASE={lanc:"Lançamento",breve:"Breve lançamento",obras:"Em obras",pronto:"Pronto"},FORD={pronto:0,obras:1,lanc:2,breve:3};
@@ -195,7 +195,7 @@ var NAV=[["inicio","Início"],["imoveis","Imóveis"],["pregao","Pregão"],["tabe
 var cur="inicio",R={},A={};
 function rail(){
   var v=cur.indexOf("p-")===0?"tabelas":cur;
-  $("#rail").innerHTML='<div class="brand"><div class="lg">J</div><div><b>Espelhos</b><small>JEAN Investimentos</small></div></div>'+NAV.map(function(n){return '<a href="#'+n[0]+'" class="'+(v===n[0]?"on":"")+'"><svg viewBox="0 0 24 24">'+ICO[n[0]]+'</svg>'+n[1]+'</a>'}).join("")+'<div class="sp"></div><div class="foot" style="padding:8px 10px;display:flex;flex-direction:column;gap:8px">'+(D.ok?'<span class="live">Atualizado '+quando(D.em)+'</span><span class="sm mt">O robô lê os portais de hora em hora</span>':'')+'<button class="btn s" data-a="tema">Tema claro/escuro</button><button class="btn s" data-a="sair">Sair</button></div>';
+  $("#rail").innerHTML='<div class="brand"><div class="lg">J</div><div><b>Espelhos</b><small>JEAN Investimentos</small></div></div>'+NAV.map(function(n){return '<a href="#'+n[0]+'" class="'+(v===n[0]?"on":"")+'"><svg viewBox="0 0 24 24">'+ICO[n[0]]+'</svg>'+n[1]+'</a>'}).join("")+'<div class="sp"></div><div class="foot" style="padding:8px 10px;display:flex;flex-direction:column;gap:8px">'+(D.ok?'<span class="live">Atualizado '+quando(D.em)+'</span><span class="sm mt">O robô lê os portais a cada 20 minutos</span>':'')+'<button class="btn s" data-a="tema">Tema claro/escuro</button><button class="btn s" data-a="sair">Sair</button></div>';
 }
 function go(){var h=(location.hash||"").slice(1);cur=h&&(R[h]||(h.indexOf("p-")===0&&P(h.slice(2))))?h:"inicio";render();window.scrollTo(0,0)}
 function render(){var v=$("#view");if(!D.ok&&ST8==="login"){$("#rail").style.display="none";v.innerHTML=telaLogin(MSG);ligarLogin();return}$("#rail").style.display="";rail();if(!D.ok){v.innerHTML=vazio();return}var k=cur.indexOf("p-")===0?"projeto":cur,f=k==="projeto"?function(){return R.projeto(cur.slice(2))}:R[cur];v.innerHTML=f();if(A[k])A[k]()}
