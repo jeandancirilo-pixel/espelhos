@@ -312,6 +312,7 @@ async function main() {
       gravar("linktree.json", lt);
       erros.push(...r.erros);
       console.log(`Linktree: ${Object.keys(r.porProjeto).length} projetos com materiais, ${r.soltos.length} sem espelho.`);
+      for (const l of r.log) console.log("  " + l);
     } catch (e) { erros.push("Linktree: " + e.message); }
   }
   if (lt) for (const p of projetos) {

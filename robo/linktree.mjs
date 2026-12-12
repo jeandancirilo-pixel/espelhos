@@ -123,22 +123,24 @@ const PULAR = /cadastr|ficha|whats|wa\.me|institucional|parcerias|tabel[aã]o|ta
 
 // lê os Linktrees e devolve { porProjeto: {pid: mat}, soltos: [{ n, inc, mat }] }
 export async function lerLinktrees(fontes, projetos, f = fetch) {
-  const porProjeto = {}, soltos = [], erros = [];
+  const porProjeto = {}, soltos = [], erros = [], log = [];
   for (const { incorporadora, url } of fontes) {
     let itens = [];
-    try { itens = linksDoLinktree(await baixar(url, f)); } catch (e) { erros.push(`${incorporadora} (Linktree): ${e.message}`); continue; }
+    try { itens = linksDoLinktree(await baixar(url, f)); } catch (e) { erros.push(`${incorporadora} (Linktree): ${e.message}`); log.push(`${incorporadora}: Linktree não abriu (${e.message})`); continue; }
+    log.push(`${incorporadora}: ${itens.length} itens no Linktree`);
     for (const it of itens) {
-      if (PULAR.test(it.t) || !(pastaId(it.u) || /linktr\.ee\//i.test(it.u))) continue;
+      if (PULAR.test(it.t) || !(pastaId(it.u) || /linktr\.ee\//i.test(it.u))) { log.push(`  pulado: ${it.t}`); continue; }
       try {
         const mat = await materiaisDoItem(it, f);
-        if (!mat || (!mat.fotos.length && !mat.plantas.length && !mat.arquivos.length && !mat.videos.length)) continue;
+        if (!mat || (!mat.fotos.length && !mat.plantas.length && !mat.arquivos.length && !mat.videos.length)) { log.push(`  vazio: ${it.t}`); continue; }
         const p = casar(it.t, projetos);
+        log.push(`  ${p ? "ok" : "sem espelho"}: ${it.t}${p ? " → " + p[1] : ""} (${mat.fotos.length} fotos, ${mat.plantas.length} plantas, ${mat.arquivos.length} arquivos)`);
         if (p) porProjeto[p[0]] = mat; else soltos.push({ n: it.t.replace(/\s*\|\s*/g, " | ").trim(), inc: incorporadora, mat });
-      } catch (e) { erros.push(`${incorporadora} ${it.t}: ${e.message}`); }
+      } catch (e) { erros.push(`${incorporadora} ${it.t}: ${e.message}`); log.push(`  erro: ${it.t}: ${e.message}`); }
       await ESPERA(200);
     }
   }
-  return { porProjeto, soltos, erros };
+  return { porProjeto, soltos, erros, log };
 }
 
 // junta os materiais da Órulo (se houver) com os do Linktree
