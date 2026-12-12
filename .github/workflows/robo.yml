@@ -3,7 +3,12 @@ name: Robô dos espelhos
 on:
   schedule:
     - cron: "7,27,47 * * * *"   # a cada 20 minutos; a das :07 é a leitura completa, com os materiais
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      completa:
+        description: "Leitura completa (materiais e Linktrees)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -36,6 +41,7 @@ jobs:
           SERIAIS: ${{ secrets.SERIAIS }}
           NTFY_SEGREDO: ${{ secrets.NTFY_SEGREDO }}
           SIIB_LINKS: ${{ secrets.SIIB_LINKS }}
+          LEITURA_COMPLETA: ${{ inputs.completa && '1' || '' }}
         run: node robo/orulo.mjs
       - name: Guardar o estado para a próxima leitura
         if: success()
