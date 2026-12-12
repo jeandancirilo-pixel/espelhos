@@ -35,6 +35,7 @@ jobs:
           ORULO_SENHA: ${{ secrets.ORULO_SENHA }}
           SERIAIS: ${{ secrets.SERIAIS }}
           NTFY_SEGREDO: ${{ secrets.NTFY_SEGREDO }}
+          SIIB_LINKS: ${{ secrets.SIIB_LINKS }}
         run: node robo/orulo.mjs
       - name: Guardar o estado para a próxima leitura
         if: success()

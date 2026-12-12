@@ -5,6 +5,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { cifrar, lerSeriais } from "./cripto.mjs";
+import { lerLinks, lerSiib, statusSiib } from "./siib.mjs";
 import { canais, mensagensDaRodada, resumoDeOntem, ehHoraDoResumo, publicar } from "./avisos.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -272,6 +273,29 @@ async function main() {
     }
   }
   await browser.close();
+  // espelhos públicos do SIIB (ONE Innovation e outras): links no secret SIIB_LINKS
+  for (const fonte of lerLinks(process.env.SIIB_LINKS)) {
+    try {
+      const r = await lerSiib(fonte, zonaDe);
+      console.log(`${fonte.nome} (SIIB): ${r.lista.length} empreendimentos, ${r.out.length} com unidades`);
+      erros.push(...r.erros);
+      for (const { p, us } of r.out) {
+        projetos.push(p);
+        const pid = p[0], velho = antes[pid] || null, mapa = {};
+        for (const u of us) {
+          const st = statusSiib(u.status), pr = u.valor ? Math.round(u.valor) : null, tp = /loja/i.test(u.tipo) ? "Loja" : "Apto";
+          mapa[u.identificacao] = [st, pr, u.areaPrivativa || null, tp];
+          const v = velho && velho[u.identificacao];
+          if (velho && (!v || v[0] !== st)) { const mv = [pid, u.identificacao, v ? v[0] : "novo", st, agora, pr || (v && v[1]) || null, u.areaPrivativa || null, tp, st]; movs.unshift(mv); novos.push(mv); }
+        }
+        novo[pid] = mapa;
+      }
+      fontes["siib-" + fonte.fonte] = new Date().toISOString();
+    } catch (e) {
+      erros.push(`${fonte.nome} (SIIB): ${e.message}`);
+      for (const p of anterior.p.filter(x => x[2] === fonte.fonte && String(x[0]).startsWith("siib-"))) { projetos.push(p); if (antes[p[0]]) novo[p[0]] = antes[p[0]]; }
+    }
+  }
   const limite = agora - 45 * 86400;
   const m = movs.filter(x => x[4] >= limite).slice(0, 6000);
   gravar("unidades.json", novo);
