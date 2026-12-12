@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cifrar, lerSeriais } from "./cripto.mjs";
 import { lerLinks, lerSiib, statusSiib } from "./siib.mjs";
+import { lerLinktrees, juntar } from "./linktree.mjs";
 import { canais, mensagensDaRodada, resumoDeOntem, ehHoraDoResumo, publicar } from "./avisos.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -301,6 +302,24 @@ async function main() {
       for (const p of anterior.p.filter(x => x[2] === fonte.fonte && String(x[0]).startsWith("siib-"))) { projetos.push(p); if (antes[p[0]]) novo[p[0]] = antes[p[0]]; }
     }
   }
+  // materiais dos Linktrees das incorporadoras (pastas do Google Drive): lidos na leitura completa, guardados para as outras
+  let lt = ler("linktree.json", null);
+  if (COMPLETA || !lt) {
+    try {
+      const fontesLt = JSON.parse(fs.readFileSync(path.join(RAIZ, "robo", "linktrees.json"), "utf8"));
+      const r = await lerLinktrees(fontesLt, projetos);
+      lt = { porProjeto: r.porProjeto, soltos: r.soltos, em: Date.now() };
+      gravar("linktree.json", lt);
+      erros.push(...r.erros);
+      console.log(`Linktree: ${Object.keys(r.porProjeto).length} projetos com materiais, ${r.soltos.length} sem espelho.`);
+    } catch (e) { erros.push("Linktree: " + e.message); }
+  }
+  if (lt) for (const p of projetos) {
+    const m = lt.porProjeto[p[0]];
+    if (!m) continue;
+    p[35] = juntar(p[35], m);
+    if (!p[18] && m.fotos && m.fotos[0]) p[18] = m.fotos[0];
+  }
   const limite = agora - 45 * 86400;
   const m = movs.filter(x => x[4] >= limite).slice(0, 6000);
   gravar("unidades.json", novo);
@@ -317,7 +336,7 @@ async function main() {
     const ok = await publicar(msgs);
     console.log(`Avisos: ${ok} de ${msgs.length} mandados ao ntfy.`);
   }
-  const espelho = { v: 1, em: Date.now(), fontes, erros, p: projetos, m, ntfy };
+  const espelho = { v: 1, em: Date.now(), fontes, erros, p: projetos, m, ntfy, extra: lt ? lt.soltos : [] };
   gravar("espelho.json", espelho);
   if (!seriais.length) console.log("Aviso: o secret SERIAIS está vazio, ninguém vai conseguir abrir o site.");
   fs.writeFileSync(path.join(DADOS, "espelho.enc.json"), JSON.stringify(await cifrar(espelho, seriais)));
