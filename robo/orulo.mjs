@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cifrar, lerSeriais } from "./cripto.mjs";
 import { lerLinks, lerSiib, statusSiib } from "./siib.mjs";
-import { lerLinktrees, juntar } from "./linktree.mjs";
+import { lerLinktrees, juntar, usarNavegador } from "./linktree.mjs";
 import { canais, mensagensDaRodada, resumoDeOntem, ehHoraDoResumo, publicar } from "./avisos.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -307,7 +307,15 @@ async function main() {
   if (COMPLETA || !lt) {
     try {
       const fontesLt = JSON.parse(fs.readFileSync(path.join(RAIZ, "robo", "linktrees.json"), "utf8"));
+      let nav = null;
+      usarNavegador(async url => {
+        nav = nav || await chromium.launch();
+        const pg = await nav.newPage({ locale: "pt-BR" });
+        try { await pg.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 }); await pg.waitForTimeout(1500); return await pg.content(); }
+        catch { return null; } finally { await pg.close().catch(() => { }); }
+      });
       const r = await lerLinktrees(fontesLt, projetos);
+      if (nav) await nav.close().catch(() => { });
       lt = { porProjeto: r.porProjeto, soltos: r.soltos, em: Date.now() };
       gravar("linktree.json", lt);
       erros.push(...r.erros);

@@ -5,6 +5,17 @@
 
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36", "Accept-Language": "pt-BR" };
 const ESPERA = ms => new Promise(r => setTimeout(r, ms));
+// Linktree às vezes recusa a leitura simples vinda de servidores: aí a página abre num navegador de verdade
+let abrirNoNavegador = null;
+export const usarNavegador = fn => { abrirNoNavegador = fn; };
+async function baixarLinktree(url, f) {
+  try { return await baixar(url, f); } catch (e) {
+    if (!abrirNoNavegador) throw e;
+    const html = await abrirNoNavegador(url);
+    if (!html || !/__NEXT_DATA__/.test(html)) throw new Error("Linktree não abriu nem no navegador: " + url);
+    return html;
+  }
+}
 async function baixar(url, f) {
   for (let i = 0; i < 3; i++) {
     try { const r = await f(url, { headers: UA }); if (r.ok) return await r.text(); if (r.status === 404) break; } catch { }
@@ -84,7 +95,7 @@ async function materiaisDoItem(item, f) {
   const id = pastaId(item.u);
   if (id) return materiaisDaPasta(id, f, lim);
   if (/linktr\.ee\//i.test(item.u)) {
-    const sub = linksDoLinktree(await baixar(item.u, f));
+    const sub = linksDoLinktree(await baixarLinktree(item.u, f));
     const out = { plantas: [], fotos: [], videos: [], tour: null, arquivos: [], pasta: item.u };
     for (const l of sub) {
       const c = classe(l.t), pid = pastaId(l.u), fid = arquivoId(l.u);
@@ -126,7 +137,7 @@ export async function lerLinktrees(fontes, projetos, f = fetch) {
   const porProjeto = {}, soltos = [], erros = [], log = [];
   for (const { incorporadora, url } of fontes) {
     let itens = [];
-    try { itens = linksDoLinktree(await baixar(url, f)); } catch (e) { erros.push(`${incorporadora} (Linktree): ${e.message}`); log.push(`${incorporadora}: Linktree não abriu (${e.message})`); continue; }
+    try { itens = linksDoLinktree(await baixarLinktree(url, f)); } catch (e) { erros.push(`${incorporadora} (Linktree): ${e.message}`); log.push(`${incorporadora}: Linktree não abriu (${e.message})`); continue; }
     log.push(`${incorporadora}: ${itens.length} itens no Linktree`);
     for (const it of itens) {
       if (PULAR.test(it.t) || !(pastaId(it.u) || /linktr\.ee\//i.test(it.u))) { log.push(`  pulado: ${it.t}`); continue; }
